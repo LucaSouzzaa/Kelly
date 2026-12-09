@@ -18,7 +18,6 @@
       --gold-light: #f0d27a;
       --gold-mid: #cfa349;
       --gold-dark: #8e6b23;
-      --silver-soft: #b8bcc9;
       --paper-light: #fbf6eb;
       --paper-mid: #f2e8d2;
       --paper-edge: #dfd0b2;
@@ -52,17 +51,19 @@
     /* Partículas de fundo */
     #particles {
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
       width: 100%;
       height: 100%;
       pointer-events: none;
       z-index: 0;
     }
 
-    /* Brilhos dourados flutuando por cima das páginas abertas */
+    /* Brilhos dourados flutuando sobre as páginas abertas */
     #pageSparkles {
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
       width: 100%;
       height: 100%;
       pointer-events: none;
@@ -109,7 +110,7 @@
       position: relative;
       z-index: 2;
       width: min(90vw, 390px);
-      height: min(78dvh, 590px);
+      height: min(78dvh, 600px);
       perspective: 1800px;
       display: flex;
       align-items: center;
@@ -147,13 +148,13 @@
       z-index: 0;
     }
 
-    /* Espessura lateral das páginas (efeito livro fechado na direita) */
+    /* Espessura lateral das páginas na borda direita */
     .book-edges {
       position: absolute;
       top: 6px;
       bottom: 6px;
       left: 6px;
-      right: -3px;
+      right: 2px;
       border-radius: 4px 12px 12px 4px;
       background: linear-gradient(90deg, #cbb996 0%, var(--paper-light) 12%, var(--paper-edge) 94%, #bfa982 100%);
       box-shadow: inset -3px 0 5px rgba(105, 82, 48, 0.28);
@@ -179,9 +180,10 @@
       top: 7px;
       bottom: 7px;
       left: 6px;
-      right: 6px;
+      right: 7px;
       transform-origin: left center;
       transform-style: preserve-3d;
+      transform: rotateY(0deg);
       transition: transform 0.95s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.6s ease;
       border-radius: 4px 11px 11px 4px;
       cursor: pointer;
@@ -191,7 +193,7 @@
       top: 0;
       bottom: 0;
       left: 0;
-      right: 4px;
+      right: 5px;
       border-radius: 5px 14px 14px 5px;
     }
 
@@ -200,9 +202,15 @@
       pointer-events: none;
     }
 
+    /* Faces ocupam 100% da folha */
     .face {
       position: absolute;
-      inset: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
       border-radius: inherit;
@@ -225,7 +233,7 @@
     ================================= */
     .cover-front {
       background:
-        radial-gradient(circle at 50% 14%, rgba(246, 214, 120, 0.14) 0%, transparent 32%),
+        radial-gradient(circle at 50% 15%, rgba(246, 214, 120, 0.14) 0%, transparent 32%),
         radial-gradient(circle at 50% 50%, rgba(45, 58, 92, 0.25) 0%, rgba(12, 16, 28, 0.55) 100%),
         repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.014) 0px, rgba(255, 255, 255, 0.014) 1px, transparent 1px, transparent 3px),
         repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.014) 0px, rgba(255, 255, 255, 0.014) 1px, transparent 1px, transparent 3px),
@@ -238,9 +246,8 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 40px 28px 34px 38px;
+      padding: 46px 28px 38px 38px;
       text-align: center;
-      position: relative;
     }
 
     /* Lombada esquerda com vinco suave */
@@ -321,7 +328,7 @@
 
     /* Topo da capa: Cruz + subtítulo */
     .cover-emblem {
-      margin-top: 8px;
+      margin-top: 6px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -340,10 +347,10 @@
     .cross-wrap::before {
       content: "";
       position: absolute;
-      width: 68px;
-      height: 68px;
+      width: 70px;
+      height: 70px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(240, 206, 110, 0.35) 0%, rgba(207, 163, 73, 0.08) 45%, transparent 72%);
+      background: radial-gradient(circle, rgba(240, 206, 110, 0.36) 0%, rgba(207, 163, 73, 0.08) 45%, transparent 72%);
       pointer-events: none;
     }
 
@@ -367,15 +374,14 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 20px;
+      gap: 22px;
       position: relative;
       z-index: 2;
-      margin-top: -6px;
     }
 
     .cover-title {
       font-family: 'Cinzel', serif;
-      font-size: clamp(1.26rem, 4.9vw, 1.56rem);
+      font-size: clamp(1.24rem, 4.8vw, 1.54rem);
       line-height: 1.5;
       font-weight: 600;
       letter-spacing: 0.06em;
@@ -397,7 +403,7 @@
 
     .cover-subtitle {
       font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: clamp(1.28rem, 4.6vw, 1.48rem);
+      font-size: clamp(1.26rem, 4.6vw, 1.46rem);
       font-style: italic;
       font-weight: 400;
       letter-spacing: 0.03em;
@@ -451,7 +457,6 @@
       flex-direction: column;
       justify-content: space-between;
       text-align: center;
-      position: relative;
     }
 
     /* Brilho dourado sutil passando pela folha */
@@ -702,7 +707,7 @@
       .page-front { padding: 18px 18px 18px 24px; }
       .verse-box { padding: 10px; }
       .controls { margin-top: 12px; }
-      .cover-front { padding: 28px 22px 24px 32px; }
+      .cover-front { padding: 30px 22px 26px 32px; }
     }
   </style>
 </head>
@@ -1000,7 +1005,7 @@
     }, { passive: true });
 
     /* ================================
-       SOMENTE PIANO (ARPEJO FLUIDO E MAIS ACELERADO)
+       SOMENTE PIANO (ARPEJO FLUIDO E ACELERADO)
     ================================= */
     let audioCtx = null;
     let masterGain = null;
@@ -1009,10 +1014,8 @@
     let pianoTimer = null;
     let stepIndex = 0;
 
-    // Arpejo romântico contínuo (C -> G/B -> Am -> F -> C -> G -> F -> G)
-    // Cada passo dura ~340ms (fluxo mais acelerado e envolvente, apenas piano)
     const pianoSequence = [
-      // Compasso 1: C major
+      // C major
       { bass: 130.81, notes: [261.63, 329.63] },
       { notes: [392.00] },
       { notes: [523.25] },
@@ -1022,7 +1025,7 @@
       { notes: [329.63] },
       { notes: [392.00] },
 
-      // Compasso 2: G/B
+      // G/B
       { bass: 123.47, notes: [293.66, 392.00] },
       { notes: [493.88] },
       { notes: [587.33] },
@@ -1032,7 +1035,7 @@
       { notes: [392.00] },
       { notes: [293.66] },
 
-      // Compasso 3: Am7
+      // Am7
       { bass: 110.00, notes: [220.00, 329.63] },
       { notes: [392.00] },
       { notes: [523.25] },
@@ -1042,7 +1045,7 @@
       { notes: [440.00] },
       { notes: [329.63] },
 
-      // Compasso 4: Fmaj7
+      // Fmaj7
       { bass: 87.31, notes: [174.61, 261.63] },
       { notes: [329.63] },
       { notes: [349.23] },
@@ -1052,7 +1055,7 @@
       { notes: [349.23] },
       { notes: [329.63] },
 
-      // Compasso 5: Cadd9
+      // Cadd9
       { bass: 130.81, notes: [261.63, 392.00] },
       { notes: [587.33] },
       { notes: [523.25] },
@@ -1062,7 +1065,7 @@
       { notes: [523.25] },
       { notes: [392.00] },
 
-      // Compasso 6: Gsus4 -> G
+      // Gsus4 -> G
       { bass: 98.00, notes: [196.00, 293.66] },
       { notes: [392.00] },
       { notes: [523.25] },
@@ -1100,7 +1103,6 @@
       const filter = audioCtx.createBiquadFilter();
       const env = audioCtx.createGain();
 
-      // Timbre puro de piano com feltro suave
       osc1.type = "triangle";
       osc2.type = "sine";
       osc3.type = "sine";
@@ -1116,7 +1118,6 @@
       filter.frequency.setValueAtTime(Math.min(2600, freq * 5.2), time);
       filter.frequency.exponentialRampToValueAtTime(Math.max(380, freq * 1.3), time + duration);
 
-      // Ataque rápido de martelo de piano + decaimento natural
       env.gain.setValueAtTime(0.0001, time);
       env.gain.linearRampToValueAtTime(volume, time + 0.016);
       env.gain.exponentialRampToValueAtTime(volume * 0.42, time + 0.24);
@@ -1146,18 +1147,15 @@
       const now = audioCtx.currentTime;
       const step = pianoSequence[stepIndex % pianoSequence.length];
 
-      // Nota grave sustentada no início de cada compasso
       if (step.bass) {
         playPianoNote(step.bass, now, 2.7, 0.09);
       }
 
-      // Notas do arpejo
       step.notes.forEach((freq, idx) => {
         playPianoNote(freq, now + idx * 0.025, step.bass ? 1.8 : 1.35, step.bass ? 0.075 : 0.068);
       });
 
       stepIndex++;
-      // Ritmo fluido e acelerado (340ms por nota)
       pianoTimer = setTimeout(schedulePiano, 340);
     }
 
@@ -1302,7 +1300,6 @@
       ctx.shadowColor = `rgba(230, 178, 56, ${alpha * 0.9})`;
       ctx.shadowBlur = 7;
 
-      // Estrela delicada de 4 pontas
       ctx.beginPath();
       ctx.moveTo(0, -r);
       ctx.quadraticCurveTo(0, 0, r, 0);
@@ -1312,7 +1309,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Ponto luminoso no centro
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(255, 250, 224, ${alpha})`;
@@ -1321,7 +1317,6 @@
     }
 
     function animateVisuals() {
-      // Fundo
       bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
       for (const p of bgDust) {
         p.x += p.vx;
@@ -1342,7 +1337,6 @@
         bgCtx.fill();
       }
 
-      // Brilhos dourados nas páginas abertas
       fgCtx.clearRect(0, 0, fgCanvas.width, fgCanvas.height);
       const rect = getBookRect();
 
@@ -1379,7 +1373,6 @@
         }
       }
 
-      // Explosão suave de brilhos ao virar a página
       for (let i = burstSparkles.length - 1; i >= 0; i--) {
         const b = burstSparkles[i];
         b.x += b.vx;
