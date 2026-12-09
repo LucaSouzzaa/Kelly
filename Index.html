@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Uma Oração Por Você</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #070b14;
+      --bg-mid: #101829;
+      --leather-dark: #1d1411;
+      --leather-mid: #2b1d18;
+      --leather-light: #3b2821;
+      --gold-light: #f6e2a1;
+      --gold-mid: #d4af37;
+      --gold-dark: #9b7722;
+      --paper-light: #fbf6eb;
+      --paper-mid: #f2e8d2;
+      --paper-edge: #dfd0b2;
+      --ink-dark: #2c211a;
+      --ink-soft: #5c493a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      min-height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, var(--bg-mid) 0%, var(--bg-deep) 78%);
+      color: var(--gold-light);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      user-select: none;
+    }
+
+    /* Partículas douradas ao fundo */
+    #particles {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Botão de áudio discreto */
+    .audio-btn {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top));
+      right: 16px;
+      z-index: 50;
+      background: rgba(16, 24, 41, 0.7);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      color: var(--gold-light);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: all 0.25s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .audio-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .audio-btn:hover {
+      border-color: var(--gold-light);
+      background: rgba(212, 175, 55, 0.14);
+    }
+
+    /* Palco 3D do livro */
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: min(90vw, 390px);
+      height: min(76dvh, 570px);
+      perspective: 1800px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .book {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Sombra ambiente do livro */
+    .book::after {
+      content: "";
+      position: absolute;
+      inset: 14px -10px -18px -10px;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.75) 0%, transparent 72%);
+      z-index: -2;
+      pointer-events: none;
+      filter: blur(12px);
+    }
+
+    /* Contracapa rígida atrás das páginas */
+    .book-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 6px 16px 16px 6px;
+      background: linear-gradient(145deg, var(--leather-light), var(--leather-dark));
+      box-shadow:
+        inset 0 0 0 2px rgba(212, 175, 55, 0.22),
+        10px 14px 32px rgba(0, 0, 0, 0.75);
+      z-index: 0;
+    }
+
+    /* Borda das folhas (espessura lateral) */
+    .book-edges {
+      position: absolute;
+      top: 8px;
+      bottom: 8px;
+      left: 6px;
+      right: 6px;
+      border-radius: 4px 12px 12px 4px;
+      background: linear-gradient(90deg, #cbb996 0%, var(--paper-light) 12%, var(--paper-edge) 96%, #bfa982 100%);
+      box-shadow: inset -4px 0 6px rgba(105, 82, 48, 0.25);
+      z-index: 1;
+    }
+
+    /* Fita marcadora dourada */
+    .ribbon {
+      position: absolute;
+      bottom: -24px;
+      right: 36px;
+      width: 18px;
+      height: 46px;
+      background: linear-gradient(180deg, #8b1e24 0%, #5c1015 100%);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+      z-index: 0;
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.5);
+      transition: transform 0.6s ease;
+    }
+
+    /* Folhas individuais */
+    .sheet {
+      position: absolute;
+      top: 8px;
+      bottom: 8px;
+      left: 6px;
+      right: 10px;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 0.95s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.6s ease;
+      border-radius: 4px 12px 12px 4px;
+      cursor: pointer;
+    }
+
+    .sheet.cover-sheet {
+      top: 0;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      border-radius: 6px 16px 16px 6px;
+    }
+
+    .sheet.flipped {
+      transform: rotateY(-172deg);
+      pointer-events: none;
+    }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: inherit;
+      overflow: hidden;
+    }
+
+    .face-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(270deg, #dfd2b6 0%, #efe4cc 18%, #f7efde 100%);
+      box-shadow: inset 12px 0 22px rgba(80, 56, 30, 0.14);
+    }
+
+    .cover-sheet .face-back {
+      background: linear-gradient(145deg, #241713, #170f0c);
+      box-shadow: inset 14px 0 26px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Capa de couro */
+    .cover-front {
+      background:
+        radial-gradient(circle at 25% 20%, rgba(255, 224, 150, 0.08), transparent 55%),
+        radial-gradient(circle at 80% 85%, rgba(0, 0, 0, 0.45), transparent 60%),
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.012) 0px, rgba(255, 255, 255, 0.012) 2px, transparent 2px, transparent 5px),
+        linear-gradient(145deg, var(--leather-light) 0%, var(--leather-mid) 42%, var(--leather-dark) 100%);
+      box-shadow:
+        inset 16px 0 24px rgba(0, 0, 0, 0.55),
+        inset -2px 0 4px rgba(246, 226, 161, 0.18),
+        0 16px 40px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 34px 28px 30px 38px;
+      text-align: center;
+    }
+
+    /* Lombada com nervuras douradas */
+    .spine-ridge {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 24px;
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0.65), rgba(255, 220, 140, 0.08) 45%, rgba(0, 0, 0, 0.45));
+      border-right: 1px solid rgba(212, 175, 55, 0.25);
+    }
+
+    /* Moldura dourada da capa */
+    .cover-frame {
+      position: absolute;
+      top: 16px;
+      bottom: 16px;
+      left: 32px;
+      right: 16px;
+      border: 1px solid rgba(212, 175, 55, 0.5);
+      border-radius: 4px 10px 10px 4px;
+      pointer-events: none;
+    }
+
+    .cover-frame::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      border-radius: 2px 7px 7px 2px;
+    }
+
+    .cover-emblem {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cross-icon {
+      width: 34px;
+      height: 44px;
+      filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.45));
+    }
+
+    .cover-kicker {
+      font-family: 'Cinzel', serif;
+      font-size: 0.68rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: rgba(246, 226, 161, 0.72);
+    }
+
+    .cover-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1.22rem, 4.6vw, 1.52rem);
+      line-height: 1.55;
+      font-weight: 600;
+      background: linear-gradient(180deg, #fff3c4 0%, #e1bc57 52%, #b58927 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: var(--gold-light);
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 14px rgba(212, 175, 55, 0.16);
+      padding: 0 6px;
+    }
+
+    .cover-divider {
+      width: 90px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold-mid), transparent);
+      margin: 6px auto;
+    }
+
+    .open-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      background: rgba(212, 175, 55, 0.08);
+      font-family: 'Cinzel', serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      animation: softPulse 2.6s ease-in-out infinite;
+    }
+
+    @keyframes softPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.25); transform: scale(1); }
+      50% { box-shadow: 0 0 18px 2px rgba(212, 175, 55, 0.32); transform: scale(1.02); }
+    }
+
+    /* Páginas internas de papel */
+    .page-front {
+      background:
+        radial-gradient(circle at 80% 18%, rgba(255, 255, 255, 0.55), transparent 52%),
+        linear-gradient(90deg, #e2d5ba 0%, var(--paper-light) 9%, var(--paper-mid) 92%, #e6d8bd 100%);
+      color: var(--ink-dark);
+      box-shadow:
+        inset 14px 0 22px rgba(92, 67, 36, 0.16),
+        inset -1px 0 2px rgba(92, 67, 36, 0.14);
+      padding: 26px 24px 24px 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    .page-border {
+      position: absolute;
+      top: 12px;
+      bottom: 12px;
+      left: 20px;
+      right: 12px;
+      border: 1px solid rgba(155, 119, 34, 0.28);
+      border-radius: 2px 8px 8px 2px;
+      pointer-events: none;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.68rem;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold-dark);
+      padding-top: 2px;
+    }
+
+    .page-header::before,
+    .page-header::after {
+      content: "";
+      width: 24px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(155, 119, 34, 0.55), transparent);
+    }
+
+    .page-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 4px;
+    }
+
+    .prayer-text {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(1.36rem, 5vw, 1.62rem);
+      font-weight: 600;
+      line-height: 1.32;
+      color: var(--ink-dark);
+    }
+
+    .ornament {
+      color: var(--gold-dark);
+      font-size: 0.9rem;
+      letter-spacing: 0.4em;
+      opacity: 0.8;
+    }
+
+    .verse-box {
+      background: rgba(155, 119, 34, 0.06);
+      border-top: 1px solid rgba(155, 119, 34, 0.28);
+      border-bottom: 1px solid rgba(155, 119, 34, 0.28);
+      padding: 14px 12px;
+      width: 100%;
+    }
+
+    .verse-ref {
+      font-family: 'Cinzel', serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold-dark);
+      margin-bottom: 8px;
+    }
+
+    .verse-text {
+      font-size: clamp(1.02rem, 3.8vw, 1.15rem);
+      font-style: italic;
+      line-height: 1.5;
+      color: var(--ink-soft);
+    }
+
+    .page-footer {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      color: rgba(92, 73, 58, 0.65);
+    }
+
+    /* Página final Amém */
+    .amen-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(2rem, 7vw, 2.5rem);
+      color: var(--gold-dark);
+      letter-spacing: 0.12em;
+    }
+
+    .amen-note {
+      font-size: 1.2rem;
+      font-style: italic;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      max-width: 260px;
+    }
+
+    .restart-btn {
+      margin-top: 10px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(155, 119, 34, 0.55);
+      background: rgba(155, 119, 34, 0.08);
+      color: var(--gold-dark);
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .restart-btn:hover {
+      background: rgba(155, 119, 34, 0.18);
+    }
+
+    /* Controles inferiores */
+    .controls {
+      position: relative;
+      z-index: 5;
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.45s ease;
+    }
+
+    .controls.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .nav-btn {
+      background: rgba(16, 24, 41, 0.78);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      color: var(--gold-light);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.32;
+      cursor: default;
+    }
+
+    .nav-btn:not(:disabled):hover {
+      background: rgba(212, 175, 55, 0.18);
+      border-color: var(--gold-light);
+    }
+
+    .progress-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.16em;
+      color: rgba(246, 226, 161, 0.8);
+      min-width: 58px;
+      text-align: center;
+    }
+
+    @media (max-height: 640px) {
+      .stage { height: 74dvh; }
+      .page-front { padding: 18px 18px 18px 24px; }
+      .verse-box { padding: 10px; }
+      .controls { margin-top: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particles"></canvas>
+
+  <button id="audioBtn" class="audio-btn" type="button" aria-label="Alternar música">
+    <span id="audioIcon">♪</span>
+    <span id="audioLabel">Piano: Ligado</span>
+  </button>
+
+  <main class="stage" id="stage">
+    <div class="book" id="book">
+      <div class="ribbon"></div>
+      <div class="book-back"></div>
+      <div class="book-edges"></div>
+      <!-- As folhas são montadas via JavaScript -->
+    </div>
+  </main>
+
+  <nav class="controls" id="controls" aria-label="Navegação das páginas">
+    <button id="prevBtn" class="nav-btn" type="button">← Anterior</button>
+    <span id="progressLabel" class="progress-label">1 / 7</span>
+    <button id="nextBtn" class="nav-btn" type="button">Próxima →</button>
+  </nav>
+
+  <script>
+    /* ================================
+       CONTEÚDO DAS PÁGINAS
+       (Você pode editar qualquer texto aqui)
+    ================================= */
+    const pagesData = [
+      {
+        num: "Página 1",
+        prayer: "Fortaleça-a quando ela se sentir fraca.",
+        ref: "Isaías 40:29",
+        verse: "Ele devolve o vigor a quem está cansado e multiplica as forças de quem já não tem energias."
+      },
+      {
+        num: "Página 2",
+        prayer: "Dá a ela sabedoria quando não souber o que fazer.",
+        ref: "Tiago 1:5",
+        verse: "Quando faltar sabedoria, basta pedir a Deus, que oferece generosamente a todos sem reprovar, e ela será concedida."
+      },
+      {
+        num: "Página 3",
+        prayer: "Guarde o coração dela de tentações.",
+        ref: "1 Coríntios 10:13",
+        verse: "Nenhuma provação foge da experiência humana. Deus é fiel e não permite que passemos além do que suportamos; junto da prova, Ele abre um caminho para resistir."
+      },
+      {
+        num: "Página 4",
+        prayer: "Proteja o propósito dela das distrações.",
+        ref: "Hebreus 12:1-2",
+        verse: "Deixemos de lado todo peso que tenta nos prender e sigamos com perseverança a jornada diante de nós, mantendo o olhar firme em Jesus, autor e consumador da nossa fé."
+      },
+      {
+        num: "Página 5",
+        prayer: "Guie os passos dela quando se sentir perdida.",
+        ref: "Provérbios 3:5-6",
+        verse: "Confie no Senhor de todo o coração e não se apoie apenas na própria compreensão; reconheça-O em todas as decisões, e Ele endireitará os seus caminhos."
+      },
+      {
+        num: "Página 6",
+        prayer: "Afaste os medos dela.",
+        ref: "Isaías 41:10",
+        verse: "Não tenha medo, pois estou ao seu lado; não se assuste, porque sou o seu Deus. Eu lhe dou firmeza, venho em seu socorro e sustento você com a Minha mão fiel."
+      },
+      {
+        num: "Página 7",
+        prayer: "E acima de tudo, aproxime-a de Ti.",
+        ref: "Tiago 4:8",
+        verse: "Aproximem-se de Deus, e Ele se aproximará de vocês."
+      }
+    ];
+
+    /* ================================
+       MONTAGEM DO LIVRO
+    ================================= */
+    const bookEl = document.getElementById("book");
+    const controlsEl = document.getElementById("controls");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const progressLabel = document.getElementById("progressLabel");
+    const audioBtn = document.getElementById("audioBtn");
+    const audioLabel = document.getElementById("audioLabel");
+
+    const sheets = [];
+    // Total de folhas viráveis: 1 capa + 7 páginas = 8 (a última tela "Amém." fica fixa ao fundo)
+    const totalFlippable = 1 + pagesData.length;
+    let currentStep = 0; // 0 = capa fechada, 1..7 = páginas, 8 = Amém
+
+    function buildBook() {
+      // Folha final ("Amém.") fixa atrás das demais
+      const finalSheet = document.createElement("div");
+      finalSheet.className = "sheet";
+      finalSheet.style.zIndex = 2;
+      finalSheet.innerHTML = `
+        <div class="face page-front">
+          <div class="page-border"></div>
+          <div class="page-header">Oração</div>
+          <div class="page-body">
+            <div class="ornament">✦ ✦ ✦</div>
+            <h2 class="amen-title">Amém.</h2>
+            <p class="amen-note">Que o cuidado de Deus acompanhe cada passo seu, hoje e sempre.</p>
+            <button type="button" class="restart-btn" id="restartBtn">Ler novamente</button>
+          </div>
+          <div class="page-footer">Com amor</div>
+        </div>
+      `;
+      bookEl.appendChild(finalSheet);
+
+      // Páginas 7 até 1 (ordem reversa para empilhamento z-index)
+      for (let i = pagesData.length - 1; i >= 0; i--) {
+        const p = pagesData[i];
+        const sheet = document.createElement("div");
+        sheet.className = "sheet";
+        const orderIndex = i + 1; // 1..7
+        sheet.dataset.index = orderIndex;
+        sheet.style.zIndex = 3 + (pagesData.length - 1 - i);
+        sheet.innerHTML = `
+          <div class="face page-front">
+            <div class="page-border"></div>
+            <div class="page-header">${p.num}</div>
+            <div class="page-body">
+              <p class="prayer-text">${p.prayer}</p>
+              <div class="ornament">✦</div>
+              <div class="verse-box">
+                <div class="verse-ref">${p.ref}</div>
+                <p class="verse-text">“${p.verse}”</p>
+              </div>
+            </div>
+            <div class="page-footer">${i + 1} / ${pagesData.length}</div>
+          </div>
+          <div class="face face-back"></div>
+        `;
+        sheet.addEventListener("click", () => goNext());
+        bookEl.appendChild(sheet);
+        sheets[orderIndex] = sheet;
+      }
+
+      // Capa (índice 0, no topo)
+      const cover = document.createElement("div");
+      cover.className = "sheet cover-sheet";
+      cover.dataset.index = 0;
+      cover.style.zIndex = 3 + pagesData.length;
+      cover.innerHTML = `
+        <div class="face cover-front">
+          <div class="spine-ridge"></div>
+          <div class="cover-frame"></div>
+          <div class="cover-emblem">
+            <svg class="cross-icon" viewBox="0 0 36 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="goldGrad" x1="0" y1="0" x2="36" y2="48" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#fff1bf"/>
+                  <stop offset="50%" stop-color="#d4af37"/>
+                  <stop offset="100%" stop-color="#9b7722"/>
+                </linearGradient>
+              </defs>
+              <path d="M16 2H20V14H32V18H20V46H16V18H4V14H16V2Z" fill="url(#goldGrad)"/>
+            </svg>
+            <span class="cover-kicker">Uma Oração</span>
+          </div>
+
+          <div>
+            <div class="cover-divider"></div>
+            <h1 class="cover-title">Deus, eu amo essa mulher.<br/>Por isso, por favor...</h1>
+            <div class="cover-divider"></div>
+          </div>
+
+          <div class="open-hint">Toque para abrir</div>
+        </div>
+        <div class="face face-back"></div>
+      `;
+      cover.addEventListener("click", () => {
+        startPiano();
+        goNext();
+      });
+      bookEl.appendChild(cover);
+      sheets[0] = cover;
+
+      document.getElementById("restartBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeBook();
+      });
+    }
+
+    function updateView() {
+      for (let i = 0; i < totalFlippable; i++) {
+        const sheet = sheets[i];
+        if (!sheet) continue;
+        if (i < currentStep) {
+          sheet.classList.add("flipped");
+          sheet.style.zIndex = 1 + i;
+        } else {
+          sheet.classList.remove("flipped");
+          sheet.style.zIndex = 3 + (totalFlippable - i);
+        }
+      }
+
+      const isOpen = currentStep > 0;
+      controlsEl.classList.toggle("visible", isOpen);
+      audioBtn.classList.toggle("visible", isOpen);
+
+      prevBtn.disabled = currentStep <= 0;
+      nextBtn.disabled = currentStep >= totalFlippable;
+
+      if (currentStep === 0) {
+        progressLabel.textContent = "Capa";
+      } else if (currentStep <= pagesData.length) {
+        progressLabel.textContent = `${currentStep} / ${pagesData.length}`;
+      } else {
+        progressLabel.textContent = "Amém";
+      }
+    }
+
+    function goNext() {
+      if (currentStep < totalFlippable) {
+        currentStep++;
+        updateView();
+      }
+    }
+
+    function goPrev() {
+      if (currentStep > 0) {
+        currentStep--;
+        updateView();
+      }
+    }
+
+    function closeBook() {
+      currentStep = 0;
+      updateView();
+    }
+
+    prevBtn.addEventListener("click", goPrev);
+    nextBtn.addEventListener("click", goNext);
+
+    // Suporte a teclado
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " ") {
+        if (currentStep === 0) startPiano();
+        goNext();
+      } else if (e.key === "ArrowLeft") {
+        goPrev();
+      }
+    });
+
+    // Suporte a deslizar o dedo (swipe) no celular
+    let touchStartX = 0;
+    let touchEndX = 0;
+    const stageEl = document.getElementById("stage");
+    stageEl.addEventListener("touchstart", (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    stageEl.addEventListener("touchend", (e) => {
+      touchEndX = e.changedTouches[0].screenX;
+      const diff = touchStartX - touchEndX;
+      if (Math.abs(diff) > 45) {
+        if (diff > 0) {
+          if (currentStep === 0) startPiano();
+          goNext();
+        } else {
+          goPrev();
+        }
+      }
+    }, { passive: true });
+
+    /* ================================
+       PIANO SUAVE (WEB AUDIO API)
+       (Sem depender de arquivos externos)
+    ================================= */
+    let audioCtx = null;
+    let masterGain = null;
+    let isPlaying = false;
+    let pianoTimer = null;
+    let stepIndex = 0;
+
+    // Progressão suave em Dó maior / Lá menor (notas em Hz)
+    const melody = [
+      [261.63, 329.63, 392.00], // C4, E4, G4
+      [392.00],                 // G4
+      [440.00],                 // A4
+      [392.00],                 // G4
+      [220.00, 261.63, 329.63], // A3, C4, E4
+      [329.63],                 // E4
+      [392.00],                 // G4
+      [329.63],                 // E4
+      [174.61, 261.63, 349.23], // F3, C4, F4
+      [329.63],                 // E4
+      [293.66],                 // D4
+      [261.63],                 // C4
+      [196.00, 246.94, 293.66], // G3, B3, D4
+      [293.66],                 // D4
+      [329.63],                 // E4
+      [293.66]                  // D4
+    ];
+
+    function playNote(freq, time, duration, volume = 0.09) {
+      if (!audioCtx || !masterGain) return;
+
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+
+      osc1.type = "sine";
+      osc2.type = "triangle";
+      osc1.frequency.setValueAtTime(freq, time);
+      osc2.frequency.setValueAtTime(freq * 2, time);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1100, time);
+      filter.frequency.exponentialRampToValueAtTime(340, time + duration);
+
+      gain.gain.setValueAtTime(0.0001, time);
+      gain.gain.linearRampToValueAtTime(volume, time + 0.045);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+      const harmonicGain = audioCtx.createGain();
+      harmonicGain.gain.setValueAtTime(0.18, time);
+
+      osc1.connect(filter);
+      osc2.connect(harmonicGain);
+      harmonicGain.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+
+      osc1.start(time);
+      osc2.start(time);
+      osc1.stop(time + duration + 0.05);
+      osc2.stop(time + duration + 0.05);
+    }
+
+    function schedulePiano() {
+      if (!isPlaying || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const notes = melody[stepIndex % melody.length];
+
+      notes.forEach((freq, idx) => {
+        playNote(freq, now + idx * 0.09, notes.length > 1 ? 3.2 : 2.1, notes.length > 1 ? 0.07 : 0.085);
+      });
+
+      stepIndex++;
+      pianoTimer = setTimeout(schedulePiano, 1150);
+    }
+
+    function startPiano() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+
+      if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(0.7, audioCtx.currentTime);
+        masterGain.connect(audioCtx.destination);
+      }
+
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      if (!isPlaying) {
+        isPlaying = true;
+        audioLabel.textContent = "Piano: Ligado";
+        schedulePiano();
+      }
+    }
+
+    function togglePiano() {
+      if (!audioCtx) {
+        startPiano();
+        return;
+      }
+      if (isPlaying) {
+        isPlaying = false;
+        clearTimeout(pianoTimer);
+        audioLabel.textContent = "Piano: Pausado";
+      } else {
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        isPlaying = true;
+        audioLabel.textContent = "Piano: Ligado";
+        schedulePiano();
+      }
+    }
+
+    audioBtn.addEventListener("click", togglePiano);
+
+    /* ================================
+       PARTÍCULAS DOURADAS NO FUNDO
+    ================================= */
+    const canvas = document.getElementById("particles");
+    const ctx = canvas.getContext("2d");
+    let dust = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    function initParticles() {
+      dust = [];
+      const count = Math.min(48, Math.floor(window.innerWidth / 10));
+      for (let i = 0; i < count; i++) {
+        dust.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.8 + 0.6,
+          vy: -(Math.random() * 0.25 + 0.08),
+          vx: (Math.random() - 0.5) * 0.16,
+          alpha: Math.random() * 0.55 + 0.15,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function drawParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of dust) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.phase += 0.015;
+
+        if (p.y < -10) {
+          p.y = canvas.height + 10;
+          p.x = Math.random() * canvas.width;
+        }
+        if (p.x < -10) p.x = canvas.width + 10;
+        if (p.x > canvas.width + 10) p.x = -10;
+
+        const glow = p.alpha * (0.65 + 0.35 * Math.sin(p.phase));
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(246, 226, 161, ${glow})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(drawParticles);
+    }
+
+    window.addEventListener("resize", () => {
+      resizeCanvas();
+      initParticles();
+    });
+
+    buildBook();
+    updateView();
+    resizeCanvas();
+    initParticles();
+    drawParticles();
+  </script>
+</body>
+</html>
