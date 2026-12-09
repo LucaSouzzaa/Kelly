@@ -715,9 +715,12 @@
   <canvas id="particles"></canvas>
   <canvas id="pageSparkles"></canvas>
 
+  <!-- Áudio MP3 hospedado na mesma pasta do repositório -->
+  <audio id="bgMusic" src="musica.mp3" loop preload="auto" playsinline></audio>
+
   <button id="audioBtn" class="audio-btn" type="button" aria-label="Alternar música">
     <span id="audioIcon">♪</span>
-    <span id="audioLabel">Piano: Ligado</span>
+    <span id="audioLabel">Música: Ligada</span>
   </button>
 
   <main class="stage" id="stage">
@@ -793,6 +796,7 @@
     const progressLabel = document.getElementById("progressLabel");
     const audioBtn = document.getElementById("audioBtn");
     const audioLabel = document.getElementById("audioLabel");
+    const bgMusic = document.getElementById("bgMusic");
 
     const sheets = [];
     const totalFlippable = 1 + pagesData.length;
@@ -909,7 +913,7 @@
         <div class="face face-back"></div>
       `;
       cover.addEventListener("click", () => {
-        startPiano();
+        startMusic();
         goNext();
       });
       bookEl.appendChild(cover);
@@ -976,7 +980,7 @@
 
     window.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight" || e.key === " ") {
-        if (currentStep === 0) startPiano();
+        if (currentStep === 0) startMusic();
         goNext();
       } else if (e.key === "ArrowLeft") {
         goPrev();
@@ -996,7 +1000,7 @@
       const diff = touchStartX - touchEndX;
       if (Math.abs(diff) > 45) {
         if (diff > 0) {
-          if (currentStep === 0) startPiano();
+          if (currentStep === 0) startMusic();
           goNext();
         } else {
           goPrev();
@@ -1005,214 +1009,58 @@
     }, { passive: true });
 
     /* ================================
-       SOMENTE PIANO (ARPEJO FLUIDO E ACELERADO)
+       PLAYER DE MÚSICA MP3 (musica.mp3)
     ================================= */
-    let audioCtx = null;
-    let masterGain = null;
-    let reverbNode = null;
     let isPlaying = false;
-    let pianoTimer = null;
-    let stepIndex = 0;
+    let fadeInterval = null;
 
-    const pianoSequence = [
-      // C major
-      { bass: 130.81, notes: [261.63, 329.63] },
-      { notes: [392.00] },
-      { notes: [523.25] },
-      { notes: [392.00] },
-      { notes: [493.88] },
-      { notes: [392.00] },
-      { notes: [329.63] },
-      { notes: [392.00] },
+    function fadeInMusic() {
+      clearInterval(fadeInterval);
+      let vol = 0.05;
+      bgMusic.volume = vol;
+      fadeInterval = setInterval(() => {
+        vol = Math.min(0.85, vol + 0.05);
+        bgMusic.volume = vol;
+        if (vol >= 0.85) clearInterval(fadeInterval);
+      }, 120);
+    }
 
-      // G/B
-      { bass: 123.47, notes: [293.66, 392.00] },
-      { notes: [493.88] },
-      { notes: [587.33] },
-      { notes: [493.88] },
-      { notes: [392.00] },
-      { notes: [493.88] },
-      { notes: [392.00] },
-      { notes: [293.66] },
+    function startMusic() {
+      if (!bgMusic || isPlaying) return;
+      bgMusic.volume = 0.05;
+      const playPromise = bgMusic.play();
+      if (playPromise !== undefined) {
+        playPromise.then(() => {
+          isPlaying = true;
+          audioLabel.textContent = "Música: Ligada";
+          fadeInMusic();
+        }).catch(() => {
+          isPlaying = false;
+          audioLabel.textContent = "Música: Pausada";
+        });
+      }
+    }
 
-      // Am7
-      { bass: 110.00, notes: [220.00, 329.63] },
-      { notes: [392.00] },
-      { notes: [523.25] },
-      { notes: [440.00] },
-      { notes: [392.00] },
-      { notes: [329.63] },
-      { notes: [440.00] },
-      { notes: [329.63] },
-
-      // Fmaj7
-      { bass: 87.31, notes: [174.61, 261.63] },
-      { notes: [329.63] },
-      { notes: [349.23] },
-      { notes: [440.00] },
-      { notes: [523.25] },
-      { notes: [440.00] },
-      { notes: [349.23] },
-      { notes: [329.63] },
-
-      // Cadd9
-      { bass: 130.81, notes: [261.63, 392.00] },
-      { notes: [587.33] },
-      { notes: [523.25] },
-      { notes: [392.00] },
-      { notes: [329.63] },
-      { notes: [392.00] },
-      { notes: [523.25] },
-      { notes: [392.00] },
-
-      // Gsus4 -> G
-      { bass: 98.00, notes: [196.00, 293.66] },
-      { notes: [392.00] },
-      { notes: [523.25] },
-      { notes: [493.88] },
-      { notes: [392.00] },
-      { notes: [293.66] },
-      { notes: [392.00] },
-      { notes: [493.88] }
-    ];
-
-    function createSoftReverb(ctx) {
-      const sampleRate = ctx.sampleRate;
-      const length = Math.floor(sampleRate * 1.9);
-      const impulse = ctx.createBuffer(2, length, sampleRate);
-      for (let ch = 0; ch < 2; ch++) {
-        const data = impulse.getChannelData(ch);
-        for (let i = 0; i < length; i++) {
-          const decay = Math.pow(1 - i / length, 2.6);
-          data[i] = (Math.random() * 2 - 1) * decay * 0.35;
+    function toggleMusic() {
+      if (!bgMusic) return;
+      if (isPlaying) {
+        clearInterval(fadeInterval);
+        bgMusic.pause();
+        isPlaying = false;
+        audioLabel.textContent = "Música: Pausada";
+      } else {
+        const playPromise = bgMusic.play();
+        if (playPromise !== undefined) {
+          playPromise.then(() => {
+            isPlaying = true;
+            audioLabel.textContent = "Música: Ligada";
+            bgMusic.volume = 0.85;
+          }).catch(() => {});
         }
       }
-      const convolver = ctx.createConvolver();
-      convolver.buffer = impulse;
-      return convolver;
     }
 
-    function playPianoNote(freq, time, duration, volume = 0.085) {
-      if (!audioCtx || !masterGain) return;
-
-      const osc1 = audioCtx.createOscillator();
-      const osc2 = audioCtx.createOscillator();
-      const osc3 = audioCtx.createOscillator();
-      const harm2Gain = audioCtx.createGain();
-      const harm3Gain = audioCtx.createGain();
-      const filter = audioCtx.createBiquadFilter();
-      const env = audioCtx.createGain();
-
-      osc1.type = "triangle";
-      osc2.type = "sine";
-      osc3.type = "sine";
-
-      osc1.frequency.setValueAtTime(freq, time);
-      osc2.frequency.setValueAtTime(freq * 2, time);
-      osc3.frequency.setValueAtTime(freq * 3, time);
-
-      harm2Gain.gain.setValueAtTime(0.24, time);
-      harm3Gain.gain.setValueAtTime(0.06, time);
-
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(Math.min(2600, freq * 5.2), time);
-      filter.frequency.exponentialRampToValueAtTime(Math.max(380, freq * 1.3), time + duration);
-
-      env.gain.setValueAtTime(0.0001, time);
-      env.gain.linearRampToValueAtTime(volume, time + 0.016);
-      env.gain.exponentialRampToValueAtTime(volume * 0.42, time + 0.24);
-      env.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-
-      osc1.connect(filter);
-      osc2.connect(harm2Gain);
-      harm2Gain.connect(filter);
-      osc3.connect(harm3Gain);
-      harm3Gain.connect(filter);
-
-      filter.connect(env);
-      env.connect(masterGain);
-
-      osc1.start(time);
-      osc2.start(time);
-      osc3.start(time);
-
-      const stopAt = time + duration + 0.05;
-      osc1.stop(stopAt);
-      osc2.stop(stopAt);
-      osc3.stop(stopAt);
-    }
-
-    function schedulePiano() {
-      if (!isPlaying || !audioCtx) return;
-      const now = audioCtx.currentTime;
-      const step = pianoSequence[stepIndex % pianoSequence.length];
-
-      if (step.bass) {
-        playPianoNote(step.bass, now, 2.7, 0.09);
-      }
-
-      step.notes.forEach((freq, idx) => {
-        playPianoNote(freq, now + idx * 0.025, step.bass ? 1.8 : 1.35, step.bass ? 0.075 : 0.068);
-      });
-
-      stepIndex++;
-      pianoTimer = setTimeout(schedulePiano, 340);
-    }
-
-    function startPiano() {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
-
-      if (!audioCtx) {
-        audioCtx = new AudioContextClass();
-        masterGain = audioCtx.createGain();
-        masterGain.gain.setValueAtTime(0.75, audioCtx.currentTime);
-
-        const dryGain = audioCtx.createGain();
-        dryGain.gain.setValueAtTime(0.72, audioCtx.currentTime);
-
-        const wetGain = audioCtx.createGain();
-        wetGain.gain.setValueAtTime(0.38, audioCtx.currentTime);
-
-        reverbNode = createSoftReverb(audioCtx);
-
-        masterGain.connect(dryGain);
-        dryGain.connect(audioCtx.destination);
-
-        masterGain.connect(reverbNode);
-        reverbNode.connect(wetGain);
-        wetGain.connect(audioCtx.destination);
-      }
-
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
-
-      if (!isPlaying) {
-        isPlaying = true;
-        audioLabel.textContent = "Piano: Ligado";
-        schedulePiano();
-      }
-    }
-
-    function togglePiano() {
-      if (!audioCtx) {
-        startPiano();
-        return;
-      }
-      if (isPlaying) {
-        isPlaying = false;
-        clearTimeout(pianoTimer);
-        audioLabel.textContent = "Piano: Pausado";
-      } else {
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        isPlaying = true;
-        audioLabel.textContent = "Piano: Ligado";
-        schedulePiano();
-      }
-    }
-
-    audioBtn.addEventListener("click", togglePiano);
+    audioBtn.addEventListener("click", toggleMusic);
 
     /* ================================
        PARTÍCULAS DE FUNDO + BRILHOS DOURADOS NAS PÁGINAS
